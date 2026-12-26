@@ -1,1 +1,9 @@
-# my-books
+# My books
+
+A minimal reading tracker for iPhone: Plan, Reading and Done, with a chapter and page bookmark, stars, a summary and thoughts.
+
+Plain HTML with no build step. Served by GitHub Pages from the root of the main branch.
+
+- Books are saved only in the browser on the phone (`localStorage`, key `my-books`). Nothing personal is in this repository.
+- Titles typed in the add screen are sent to openlibrary.org to find matches and covers.
+- Back up saves a `.json` file; Restore reads it back and never replaces a newer copy of a book.
