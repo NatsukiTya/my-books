@@ -1,6 +1,8 @@
 # My books
 
-A minimal reading tracker for iPhone: Plan, Reading and Done, with a chapter and page bookmark, stars, a summary and thoughts.
+A minimal reading tracker for iPhone: Plan, Reading and Done, with a volume number, a chapter and page bookmark, stars, a summary and thoughts.
+
+Lists run A to Z, or newest added first.
 
 Plain HTML with no build step. Served by GitHub Pages from the root of the main branch.
 
