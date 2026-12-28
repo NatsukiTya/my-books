@@ -60,7 +60,10 @@ dialog::backdrop{background:var(--bg)}
 .del,.look{color:var(--dim);font-size:14px;margin-top:14px;text-decoration:underline;text-underline-offset:3px}
 .hits button{display:flex;gap:14px;align-items:center;width:100%;text-align:left;padding:10px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
 .hits small{display:block;color:var(--dim);font-size:14px}
-.who{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr) 36px;gap:8px;align-items:start;margin-bottom:8px}
+.who{display:grid;grid-template-columns:28px minmax(0,3fr) minmax(0,4fr) 32px;gap:6px;align-items:start;margin-bottom:8px}
+.who input,.who textarea{padding-inline:9px}
+.who .grip{order:-1;cursor:grab;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}.who:only-child .grip{visibility:hidden}
+.who.held{position:relative;z-index:1;background:var(--bg);outline:2px solid var(--ink);outline-offset:3px;border-radius:8px}
 .who textarea{min-height:48px;resize:none;overflow:hidden}.who button{min-height:48px;color:var(--dim);font-size:22px;line-height:1}
 #more{color:var(--dim);font-size:14px;text-decoration:underline;text-underline-offset:3px}
 #b-art{display:flex;gap:18px;align-items:center}#b-art .cover{width:80px;height:120px;border-radius:5px}
@@ -246,10 +249,38 @@ for(const k of FIELDS)$('b-'+k).oninput=e=>{
 /* characters: the rows on screen are the list; blank rows aren't saved */
 const grow=t=>{t.style.height='auto';t.style.height=t.scrollHeight+'px'};
 function keepPeople(){const b=books.get(cur);if(b)save(cur,{...b,chars:people([...$('who').children].map(w=>({name:w.children[0].value,note:w.children[1].value})))})}
+/* Drag by the handle, so touching the text still edits it and the rest of the row still scrolls.
+   The neighbours are moved around the held row: moving the held row itself would make the browser drop the touch. */
+function drag(h,w){
+  const box=$('book');let y,grab,raf=0;
+  const place=()=>{
+    w.style.transform='';
+    const mine=()=>w.getBoundingClientRect(), mid=e=>{const q=e.getBoundingClientRect();return q.top+q.height/2}, all=$('who').getBoundingClientRect(), H=mine().height;
+    const top=Math.min(Math.max(y-grab,all.top-8),all.bottom-H+8);
+    while(w.nextElementSibling&&top+H>mid(w.nextElementSibling))w.before(w.nextElementSibling);
+    while(w.previousElementSibling&&top<mid(w.previousElementSibling))w.after(w.previousElementSibling);
+    w.style.transform=`translateY(${top-mine().top}px)`;
+  };
+  const tick=()=>{   // near the top or bottom of the screen, scroll along
+    const v=y<120?-7:y>innerHeight-90?7:0;
+    if(v){box.scrollTop+=v;place()}
+    raf=requestAnimationFrame(tick);
+  };
+  const drop=()=>{if(!raf)return;cancelAnimationFrame(raf);raf=0;w.classList.remove('held');w.style.transform='';keepPeople()};
+  h.onpointerdown=e=>{if(raf||e.button)return;e.preventDefault();h.setPointerCapture(e.pointerId);y=e.clientY;grab=y-w.getBoundingClientRect().top;w.classList.add('held');raf=requestAnimationFrame(tick)};
+  h.onpointermove=e=>{if(raf){y=e.clientY;place()}};
+  h.onpointerup=h.onpointercancel=h.onlostpointercapture=drop;
+  h.onkeydown=e=>{
+    const up=e.key==='ArrowUp', n=up?w.previousElementSibling:w.nextElementSibling;
+    if(!up&&e.key!=='ArrowDown')return;e.preventDefault();
+    if(n){up?w.after(n):w.before(n);keepPeople()}
+  };
+}
 function person(c){
   const n=el('input',{value:c.name,placeholder:'Name',ariaLabel:'Character name',maxLength:100,autocomplete:'off',enterKeyHint:'next'});
   const t=el('textarea',{value:c.note,placeholder:'Who they are',ariaLabel:'About this character',maxLength:2000,rows:1});
-  const x=el('button',{textContent:'×',ariaLabel:'Remove character'}), w=el('div',{className:'who'},n,t,x);
+  const x=el('button',{textContent:'×',ariaLabel:'Remove character'}), h=el('button',{className:'grip',textContent:'≡',ariaLabel:'Move character. Drag, or use the up and down arrow keys'}), w=el('div',{className:'who'},n,t,x,h);
+  drag(h,w);
   n.oninput=keepPeople;t.oninput=()=>{grow(t);keepPeople()};
   n.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();t.focus()}};
   x.onclick=()=>{
